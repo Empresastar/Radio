@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cliente Interativo</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { background: #0f0f0f; color: white; font-family: sans-serif; text-align: center; padding-top: 100px; }
+        .card { background: #1e1e1e; padding: 30px; border-radius: 20px; display: inline-block; }
+        .status-call { display: none; margin-top: 20px; }
+        .btn-verde { background: #23a559; color: white; border: none; padding: 15px 30px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .pulse { width: 50px; height: 50px; background: #23a559; border-radius: 50%; margin: 10px auto; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="login">
+            <h2>Entrar na Call Coletiva</h2>
+            <button class="btn-verde" onclick="conectar()">ENTRAR E OUVIR TODOS</button>
+        </div>
+
+        <div id="status-call" class="status-call">
+            <div class="pulse"></div>
+            <h3>Você está na Call!</h3>
+            <p>Interagindo com outros usuários...</p>
+            <button onclick="location.reload()" style="background:red; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer;">SAIR</button>
+        </div>
+    </div>
+
+    <script>
+        // No mundo real, para todos se ouvirem, 
+        // cada cliente precisa de um ID que os outros conheçam.
+        const peer = new Peer(); 
+        let meuStream;
+
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(s => meuStream = s);
+
+        function conectar() {
+            if (!meuStream) return alert("Ligue o microfone!");
+
+            // 1. Liga para o Washington
+            const call = peer.call('sala-washington-axe', meuStream);
+            
+            document.getElementById('login').style.display = 'none';
+            document.getElementById('status-call').style.display = 'block';
+
+            // 2. Escuta se outros clientes ligarem para você
+            peer.on('call', incomingCall => {
+                incomingCall.answer(meuStream);
+                incomingCall.on('stream', otherStream => {
+                    tocarAudio(otherStream);
+                });
+            });
+        }
+
+        function tocarAudio(stream) {
+            const audio = new Audio();
+            audio.srcObject = stream;
+            audio.play();
+        }
+    </script>
+</body>
+</html>
+  
