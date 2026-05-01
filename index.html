@@ -2,64 +2,74 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Cliente Interativo</title>
+    <title>Cliente Axé</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         body { background: #0f0f0f; color: white; font-family: sans-serif; text-align: center; padding-top: 100px; }
-        .card { background: #1e1e1e; padding: 30px; border-radius: 20px; display: inline-block; }
-        .status-call { display: none; margin-top: 20px; }
-        .btn-verde { background: #23a559; color: white; border: none; padding: 15px 30px; border-radius: 10px; cursor: pointer; font-weight: bold; }
-        .pulse { width: 50px; height: 50px; background: #23a559; border-radius: 50%; margin: 10px auto; animation: pulse 1s infinite; }
-        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+        .card { background: #1e1e1e; padding: 30px; border-radius: 20px; display: inline-block; width: 300px; }
+        .btn-entrar { background: #23a559; color: white; border: none; padding: 15px 30px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; }
+        #tela-call { display: none; }
+        .pulse { width: 60px; height: 60px; background: #23a559; border-radius: 50%; margin: 20px auto; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(35, 165, 89, 0.7); } 100% { box-shadow: 0 0 0 20px rgba(35, 165, 89, 0); } }
     </style>
 </head>
 <body>
     <div class="card">
-        <div id="login">
-            <h2>Entrar na Call Coletiva</h2>
-            <button class="btn-verde" onclick="conectar()">ENTRAR E OUVIR TODOS</button>
+        <div id="tela-login">
+            <h2>Entrar na Call</h2>
+            <button class="btn-entrar" onclick="conectar()">ENTRAR E OUVIR</button>
         </div>
 
-        <div id="status-call" class="status-call">
+        <div id="tela-call">
             <div class="pulse"></div>
             <h3>Você está na Call!</h3>
-            <p>Interagindo com outros usuários...</p>
+            <p>Seus amigos podem te ouvir.</p>
             <button onclick="location.reload()" style="background:red; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer;">SAIR</button>
         </div>
     </div>
 
+    <div id="audios-container" style="display:none"></div>
+
     <script>
-        // No mundo real, para todos se ouvirem, 
-        // cada cliente precisa de um ID que os outros conheçam.
         const peer = new Peer(); 
         let meuStream;
 
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(s => meuStream = s);
+        // Pede o microfone imediatamente
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(s => {
+            meuStream = s;
+        }).catch(e => alert("Erro ao acessar microfone: " + e));
 
         function conectar() {
-            if (!meuStream) return alert("Ligue o microfone!");
+            if (!meuStream) return alert("Microfone não autorizado!");
 
-            // 1. Liga para o Washington
-            const call = peer.call('sala-washington-axe', meuStream);
+            // 1. Avisa o Washington que você entrou
+            peer.connect('sala-washington-axe');
             
-            document.getElementById('login').style.display = 'none';
-            document.getElementById('status-call').style.display = 'block';
+            document.getElementById('tela-login').style.display = 'none';
+            document.getElementById('tela-call').style.display = 'block';
 
-            // 2. Escuta se outros clientes ligarem para você
+            // 2. Fica ouvindo chamadas de outros clientes
             peer.on('call', incomingCall => {
                 incomingCall.answer(meuStream);
-                incomingCall.on('stream', otherStream => {
-                    tocarAudio(otherStream);
+                incomingCall.on('stream', remoteStream => {
+                    tocarAudio(remoteStream);
                 });
             });
         }
 
+        // Função crucial para o som sair
         function tocarAudio(stream) {
-            const audio = new Audio();
+            let audio = document.createElement('audio');
             audio.srcObject = stream;
-            audio.play();
+            audio.autoplay = true;
+            audio.controls = false; // Deixe falso para ficar invisível
+            document.getElementById('audios-container').appendChild(audio);
+            
+            // Tenta dar play forçado se o navegador travar
+            audio.play().catch(e => {
+                console.log("Play automático bloqueado, clique na tela.");
+            });
         }
     </script>
 </body>
 </html>
-  
